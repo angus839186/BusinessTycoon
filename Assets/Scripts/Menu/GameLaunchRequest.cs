@@ -2,6 +2,7 @@ using UnityEngine;
 
 public static class GameLaunchRequest
 {
+    private static string continueError;
     private static bool shouldLoadSave;
     private static string requestedSlotId = SaveSlots.DefaultId;
 
@@ -60,5 +61,17 @@ public static class GameLaunchRequest
     {
         shouldLoadSave = false;
         requestedSlotId = SaveSlots.DefaultId;
+        continueError = null;
+    }
+    public static void ReportContinueError(string message)
+    {
+        continueError = message;
+    }
+
+    public static string ConsumeContinueError()
+    {
+        string message = continueError;
+        continueError = null;
+        return message;
     }
 }

@@ -112,4 +112,13 @@ public sealed partial class BuildingPlacementController : MonoBehaviour
         return isPlacementMode && selectedBuilding != null;
     }
 
+    public ResourceAmount[] GetSelectedConstructionCosts(double longitude, double latitude)
+    {
+        return productionSystem.GetConstructionCosts(selectedBuilding, longitude, latitude);
+    }
+    public ResourceAmount[] GetSelectedConstructionCosts(double longitude, double latitude, out float? landScore)
+    {
+        return productionSystem.GetConstructionCosts(selectedBuilding, longitude, latitude, out landScore);
+    }
+
 }

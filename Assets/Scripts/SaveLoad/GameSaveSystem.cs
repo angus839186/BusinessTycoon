@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 [DefaultExecutionOrder(1000)]
 public sealed partial class GameSaveSystem : MonoBehaviour
@@ -94,11 +95,16 @@ public sealed partial class GameSaveSystem : MonoBehaviour
         if (!GameLaunchRequest.ConsumeLoadRequest(out string slotId))
             return;
 
-        if (!SetActiveSlot(slotId)) return;
+        if (SetActiveSlot(slotId) && TryLoadGame())
+            return;
 
-        LoadGame();
+        string message = string.IsNullOrWhiteSpace(LastLoadError)
+            ? "無法繼續遊戲，請選擇其他存檔。"
+            : LastLoadError;
+
+        GameLaunchRequest.ReportContinueError(message);
+        SceneManager.LoadScene(SceneNames.MainMenu);
     }
-
     public bool SetActiveSlot(string slotId)
     {
         if (!SaveSlots.IsValidId(slotId))
@@ -130,11 +136,15 @@ public sealed partial class GameSaveSystem : MonoBehaviour
         GameSaveData saveData = CreateSaveData();
         string json = JsonUtility.ToJson(saveData, true);
 
-        File.WriteAllText(
-            SavePath,
-            json,
-            new UTF8Encoding(false)
-        );
+        string destination = SavePath;
+        string temporaryPath = destination + ".tmp";
+
+        File.WriteAllText(temporaryPath, json, new UTF8Encoding(false));
+
+        if (File.Exists(destination))
+            File.Replace(temporaryPath, destination, null);
+        else
+            File.Move(temporaryPath, destination);
 
         Debug.Log(
             $"Game saved: {SavePath}, " +

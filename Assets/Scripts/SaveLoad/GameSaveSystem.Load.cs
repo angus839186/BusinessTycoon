@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using UnityEngine;
+using Newtonsoft.Json.Linq;
 
 public sealed partial class GameSaveSystem
 {
+    public string LastLoadError { get; private set; }
 
     [ContextMenu("Load Game")]
     public void LoadGame()
@@ -15,6 +17,7 @@ public sealed partial class GameSaveSystem
 
     public bool TryLoadGame()
     {
+        LastLoadError = null;
         if (!Application.isPlaying)
         {
             Debug.LogWarning("Load Game can only run in Play Mode.");
@@ -48,7 +51,7 @@ public sealed partial class GameSaveSystem
         try
         {
             string json = File.ReadAllText(loadPath, Encoding.UTF8);
-            saveData = JsonUtility.FromJson<GameSaveData>(json);
+            saveData = ParseSaveData(json);
         }
         catch (Exception exception)
         {
@@ -71,6 +74,25 @@ public sealed partial class GameSaveSystem
         }
 
         definitionCatalog.Reload();
+        if (!ValidateSavedResources(saveData.globalResources))
+            return false;
+        foreach (BuildingSaveData building in saveData.buildings)
+        {
+            if (building == null || string.IsNullOrWhiteSpace(building.instanceId))
+                continue;
+
+            if (definitionCatalog.FindBuilding(building.buildingId) == null)
+            {
+                LastLoadError = $"讀取失敗：缺少建築「{building.buildingId}」的資料。";
+                Debug.LogError(LastLoadError, this);
+                return false;
+            }
+            if (!ValidateSavedResources(building.inventory) ||
+    !ValidateSavedResources(building.constructionCostSnapshot))
+                return false;
+        }
+        if (!ValidateSavedRouteResources(saveData.transportRoutes))
+            return false;
         productionSystem.PrepareForLoad();
 
         bool loadSucceeded = false;
@@ -93,10 +115,10 @@ public sealed partial class GameSaveSystem
             return false;
 
         Debug.Log(
-        $"Game loaded: {loadPath}, " +
-        $"Buildings={saveData.buildings.Count}, " +
-        $"Routes={saveData.transportRoutes.Count}"
-        );
+            $"Game loaded: {loadPath}, " +
+            $"Buildings={productionSystem.Buildings.Count}, " +
+            $"Routes={transportSystem.Routes.Count}"
+            );
 
         return true;
     }
@@ -162,5 +184,40 @@ public sealed partial class GameSaveSystem
         }
 
         return resource;
+    }
+
+    public static GameSaveData ParseSaveData(string json)
+    {
+        JObject root = JObject.Parse(json);
+
+        if (root["saveVersion"]?.Type != JTokenType.Integer)
+            throw new FormatException("存檔缺少有效的版本欄位。");
+
+        if (root["buildings"] is not JArray)
+            throw new FormatException("存檔缺少有效的建築清單。");
+
+        return JsonUtility.FromJson<GameSaveData>(json);
+    }
+
+    private bool ValidateSavedResources(List<ResourceStackSaveData> resources)
+    {
+        if (resources == null)
+            return true;
+
+        foreach (ResourceStackSaveData resource in resources)
+        {
+            if (resource == null || resource.amount <= 0)
+                continue;
+
+            if (definitionCatalog.FindResource(resource.resourceId) != null)
+                continue;
+
+            string id = string.IsNullOrWhiteSpace(resource.resourceId) ? "空白 ID" : resource.resourceId;
+            LastLoadError = $"讀取失敗：缺少資源「{id}」的資料。";
+            Debug.LogError(LastLoadError, this);
+            return false;
+        }
+
+        return true;
     }
 }

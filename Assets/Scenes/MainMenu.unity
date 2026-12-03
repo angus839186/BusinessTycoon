@@ -1189,6 +1189,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bf036f6ec937a414ab6b282128cbc804, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MainMenuController
+  noticeUI: {fileID: 2111563409}
   loadingController: {fileID: 8967296847646419021}
   continueButton: {fileID: 1917622831}
   saveSlotPanel: {fileID: 3675218}

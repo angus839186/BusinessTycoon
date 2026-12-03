@@ -127,20 +127,26 @@ public sealed partial class SaveSlotPanel
                 return;
             }
 
-            if (!gameSaveSystem.SetActiveSlot(slotId))
-            {
-                ShowError(
-                    $"無法選擇存檔槽：{slotId}"
-                );
-
-                return;
-            }
-
             loadingController.RunTask(
-                "讀取遊戲...",
-                gameSaveSystem.TryLoadGame,
-                HandleLoadCompleted
-            );
+            "讀取遊戲...",
+            () =>
+            {
+                string previousSlotId = gameSaveSystem.ActiveSlotId;
+                bool succeeded = false;
+
+                try
+                {
+                    succeeded = gameSaveSystem.SetActiveSlot(slotId) && gameSaveSystem.TryLoadGame();
+                    return succeeded;
+                }
+                finally
+                {
+                    if (!succeeded)
+                        gameSaveSystem.SetActiveSlot(previousSlotId);
+                }
+            },
+            HandleLoadCompleted
+        );
 
             return;
         }
@@ -175,10 +181,8 @@ public sealed partial class SaveSlotPanel
     {
         if (!succeeded)
         {
-            ShowError(
-                "讀取失敗，請確認存檔是否有效。"
-            );
-
+            string error = gameSaveSystem != null ? gameSaveSystem.LastLoadError : null;
+            ShowError(string.IsNullOrWhiteSpace(error) ? "讀取失敗，請確認存檔是否有效。" : error);
             return;
         }
 

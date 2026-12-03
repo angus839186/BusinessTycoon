@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 public sealed class LocationValueEvaluator : MonoBehaviour
 {
@@ -14,13 +15,27 @@ public sealed class LocationValueEvaluator : MonoBehaviour
 
     [SerializeField] private LocationValueArea[] areas;
     [SerializeField] private float fallbackPopulation01 = 0.2f;
+    [SerializeField] private LandValueConfig landValueConfig;
+    [SerializeField, Min(1f)] private float populationRadiusMeters = 1000f;
+    public float PopulationRadiusMeters => populationRadiusMeters;
+    public double PopulationCellAreaKm2 => populationGrid?.CellAreaKm2 ?? 0d;
+    private PopulationGrid populationGrid;
+
+    private void Awake()
+    {
+        if (!useLocationModifiers || landValueConfig == null)
+            return;
+
+        if (PopulationLoader.TryLoadGrid(out populationGrid))
+            Debug.Log($"人口網格已載入：{populationGrid.CellCount:N0} 格", this);
+    }
 
     public LocationValueModifiers Evaluate(double longitude, double latitude)
     {
         if (!useLocationModifiers)
             return LocationValueModifiers.Default;
 
-        float population01 = CalculatePopulation01(longitude, latitude, out _);
+        float population01 = CalculatePopulation01(longitude, latitude, out _, out _);
         return CreateModifiers(population01);
     }
     private LocationValueModifiers CreateModifiers(float population01)
@@ -38,11 +53,16 @@ public sealed class LocationValueEvaluator : MonoBehaviour
     }
 
     private float CalculatePopulation01(
-    double longitude,
-    double latitude,
-    out string areaName
-)
+    double longitude, double latitude, out string areaName, out double? populationDensity)
     {
+        populationDensity = null;
+        if (useLocationModifiers && populationGrid != null && landValueConfig != null &&
+    populationGrid.TryGetDensity(longitude, latitude, populationRadiusMeters, out double density))
+        {
+            areaName = "人口網格";
+            populationDensity = density;
+            return LandValueCalculator.Calculate01(density, landValueConfig);
+        }
         areaName = "Fallback";
 
         if (areas == null || areas.Length == 0)
@@ -83,11 +103,35 @@ public sealed class LocationValueEvaluator : MonoBehaviour
     }
     public LocationValueEvaluation EvaluateDetailed(double longitude, double latitude)
     {
-        float population01 = CalculatePopulation01(longitude, latitude, out string areaName);
+        float population01 = CalculatePopulation01(longitude, latitude, out string areaName, out double? populationDensity);
         LocationValueModifiers modifiers = useLocationModifiers
             ? CreateModifiers(population01)
             : LocationValueModifiers.Default;
 
-        return new LocationValueEvaluation(population01, areaName, modifiers);
+        float? landScore = populationDensity.HasValue ? population01 * landValueConfig.maxScore : null;
+        return new LocationValueEvaluation(population01, areaName, modifiers, populationDensity, landScore);
+    }
+
+    [ContextMenu("Check Population File")]
+    private void CheckPopulationFile()
+    {
+        if (!PopulationLoader.TryLoadGrid(out var grid))
+            return;
+        var nearbyCells = new System.Collections.Generic.List<(double Lat, double Lon, double Population)>();
+
+        if (grid.TryGetDensity(121.564468, 25.033964, 1000d, out double density, nearbyCells))
+            Debug.Log($"圈內格子：{nearbyCells.Count} 格｜人口密度：{density:N1} 人／km²", this);
+
+        if (grid.TryGetDensity(118.32, 24.43, 1000d, out _, nearbyCells) || nearbyCells.Count != 0)
+            Debug.LogWarning("範圍外的查詢應失敗，並清空上次的格子清單。", this);
+    }
+    public bool TryGetPopulationCells(
+    double longitude, double latitude,
+    List<(double Lat, double Lon, double Population)> cells)
+    {
+        cells.Clear();
+
+        return populationGrid != null &&
+            populationGrid.TryGetDensity(longitude, latitude, populationRadiusMeters, out _, cells);
     }
 }

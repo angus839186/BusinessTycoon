@@ -7,7 +7,7 @@ public sealed partial class GeoJsonVisualLayerRenderer
 {
     private void LoadLayer()
     {
-        if (!GeoJsonLayerFileResolver.TryFind(MapLayerLoader.MapFolder, layerType, out string fullPath))
+        if (!GeoJsonLayerFileResolver.TryFind(MapConfigLoader.MapFolder, layerType, out string fullPath))
             return;
 
         string json = File.ReadAllText(fullPath);

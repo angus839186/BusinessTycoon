@@ -2,7 +2,7 @@ using System.IO;
 using UnityEngine;
 using System;
 
-public static class MapLayerLoader
+public static class MapConfigLoader
 {
     private const string ConfigPath = "Config/map_config.json";
     private const string DefaultMapFolder = "Maps/Taiwan";

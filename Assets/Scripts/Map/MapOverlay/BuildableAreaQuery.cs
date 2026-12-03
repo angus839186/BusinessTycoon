@@ -28,7 +28,7 @@ public sealed class BuildableAreaQuery : MonoBehaviour
     {
         landAreas.Clear();
 
-        if (!GeoJsonLayerFileResolver.TryFind(MapLayerLoader.MapFolder, GeoJsonLayerType.Land, out string fullPath))
+        if (!GeoJsonLayerFileResolver.TryFind(MapConfigLoader.MapFolder, GeoJsonLayerType.Land, out string fullPath))
             return;
 
         string json = File.ReadAllText(fullPath);

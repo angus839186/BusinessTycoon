@@ -67,4 +67,24 @@ public sealed partial class GameSaveSystem
             saveData.lastTransportGameMinutes
         );
     }
+    private bool ValidateSavedRouteResources(List<TransportRouteSaveData> routes)
+    {
+        if (routes == null)
+            return true;
+
+        foreach (TransportRouteSaveData route in routes)
+        {
+            if (route == null || string.IsNullOrWhiteSpace(route.resourceId))
+                continue;
+
+            if (definitionCatalog.FindResource(route.resourceId) != null)
+                continue;
+
+            LastLoadError = $"讀取失敗：路線「{route.routeId}」缺少商品「{route.resourceId}」的資料。";
+            Debug.LogError(LastLoadError, this);
+            return false;
+        }
+
+        return true;
+    }
 }

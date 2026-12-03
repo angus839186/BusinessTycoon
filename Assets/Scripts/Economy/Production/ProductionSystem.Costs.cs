@@ -16,12 +16,7 @@ public sealed partial class ProductionSystem
         if (definition == null)
             return false;
 
-        float multiplier = GetConstructionCostMultiplier(longitude, latitude);
-
-        paidCosts = CalculateModifiedCosts(
-            definition.constructionCosts,
-            multiplier
-        );
+        paidCosts = GetConstructionCosts(definition, longitude, latitude);
 
         return TryPay(
             paidCosts,
@@ -82,6 +77,20 @@ public sealed partial class ProductionSystem
 
         return result.ToArray();
     }
+    public ResourceAmount[] GetConstructionCosts(BuildingDefinition definition, double longitude, double latitude)
+    {
+        return GetConstructionCosts(definition, longitude, latitude, out _);
+    }
 
+    public ResourceAmount[] GetConstructionCosts(BuildingDefinition definition, double longitude, double latitude, out float? landScore)
+    {
+        landScore = null;
+
+        if (definition == null)
+            return Array.Empty<ResourceAmount>();
+
+        float multiplier = GetConstructionCostMultiplier(longitude, latitude, out landScore);
+        return CalculateModifiedCosts(definition.constructionCosts, multiplier);
+    }
 
 }

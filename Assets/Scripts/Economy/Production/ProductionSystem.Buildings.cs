@@ -22,6 +22,8 @@ public sealed partial class ProductionSystem
 
             if (building == null)
             {
+                if (!ReferenceEquals(building, null))
+                    locationEvaluations.Remove(building);
                 buildings.RemoveAt(i);
                 continue;
             }
@@ -54,7 +56,7 @@ public sealed partial class ProductionSystem
     {
         if (building == null || !buildings.Remove(building))
             return;
-
+        locationEvaluations.Remove(building);
         MarkBuildingsChanged();
     }
 

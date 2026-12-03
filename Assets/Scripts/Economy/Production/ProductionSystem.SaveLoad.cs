@@ -15,6 +15,7 @@ public sealed partial class ProductionSystem
         }
 
         buildings.Clear();
+        locationEvaluations.Clear();
         globalInventory.Clear();
         incomeRecords.Clear();
         expenseRecords.Clear();

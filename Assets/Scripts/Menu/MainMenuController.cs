@@ -3,6 +3,7 @@ using UnityEngine.UI;
 
 public sealed class MainMenuController : MonoBehaviour
 {
+    [SerializeField] private NoticeUI noticeUI;
     [SerializeField] private LoadingController loadingController;
     [SerializeField] private Button continueButton;
     [SerializeField] private SaveSlotPanel saveSlotPanel;
@@ -22,6 +23,13 @@ public sealed class MainMenuController : MonoBehaviour
         }
 
         initialized = true;
+    }
+    private void Start()
+    {
+        string message = GameLaunchRequest.ConsumeContinueError();
+
+        if (noticeUI != null && !string.IsNullOrWhiteSpace(message))
+            noticeUI.ShowError(message);
     }
 
     private void OnEnable()

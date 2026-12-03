@@ -142,7 +142,11 @@ public sealed partial class BuildingInfo
     {
         LocationValueEvaluation evaluation =
             productionSystem.GetEconomyEvaluation(selectedBuilding);
-
+        if (evaluation.populationDensity is double density && evaluation.landScore is float score)
+        {
+            locationText.text = $"周邊人口密度：{density:N0} 人／km²\n地價分數：{score:N1}";
+            return;
+        }
         bool hasArea = !string.IsNullOrWhiteSpace(evaluation.areaName) &&
         evaluation.areaName != "None";
 

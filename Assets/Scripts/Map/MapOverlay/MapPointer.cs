@@ -119,7 +119,15 @@ public sealed class MapPointer : MonoBehaviour
             buildingPlacement != null &&
             buildingPlacement.CanPlaceSelectedBuilding();
 
-        if (placementPreview != null) placementPreview.Show(worldPosition, canBuild);
+        if (placementPreview != null)
+        {
+            placementPreview.Show(worldPosition, canBuild);
+
+            if (canBuild)
+                placementPreview.ShowCost(buildingPlacement, longitude, latitude);
+            else
+                placementPreview.HideCost();
+        }
 
         if (!clicked)
         {

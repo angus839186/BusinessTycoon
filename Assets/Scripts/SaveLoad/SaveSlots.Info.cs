@@ -26,8 +26,7 @@ public static partial class SaveSlots
             string json =
                 File.ReadAllText(path, Encoding.UTF8);
 
-            GameSaveData saveData =
-                JsonUtility.FromJson<GameSaveData>(json);
+            GameSaveData saveData = GameSaveSystem.ParseSaveData(json);
 
             if (saveData == null)
             {
